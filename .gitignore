@@ -1,0 +1,6 @@
+secrets.py
+backups/
+firmware/
+*.uf2
+__pycache__/
+.DS_Store
