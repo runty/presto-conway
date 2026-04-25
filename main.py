@@ -45,6 +45,7 @@ TIME_SPACING = const(1)
 TIME_OFFSET_PATH = "/time_offset.txt"
 TZ_OFFSET_PATH = "/tz_offset.txt"
 TIME_ARM_PATH = "/time_arm.txt"
+LAST_NTP_OK_PATH = "/last_ntp_ok.txt"
 CLOCK_FONT = "Roboto-Medium.af"
 DEFAULT_UTC_OFFSET_SECONDS = const(-7 * 60 * 60)
 NTP_SYNC_INTERVAL_MS = const(6 * 60 * 60 * 1000)
@@ -67,6 +68,7 @@ next_family = bytearray(CELLS)
 palette_index = 0
 density_index = 1
 paused = False
+screen_off = False
 last_touch_ms = 0
 last_step_ms = 0
 frame = 0
@@ -75,6 +77,7 @@ previous_population = 0
 clock_epoch = None
 clock_tick_base = 0
 last_ntp_sync_ms = 0 - NTP_SYNC_INTERVAL_MS
+clock_bounds = (WIDTH - 72, HEIGHT - 22, 72, 22)
 
 
 def mix(a, b, t):
@@ -233,6 +236,11 @@ def sync_ntp(force=False):
         local_epoch = time.time() + utc_offset_seconds
         set_clock_epoch(local_epoch)
         save_clock_epoch(local_epoch)
+        try:
+            with open(LAST_NTP_OK_PATH, "w") as f:
+                f.write(str(local_epoch))
+        except Exception:
+            pass
         try:
             import os
             os.remove(TIME_ARM_PATH)
@@ -574,8 +582,11 @@ def render():
 
 
 def draw_time():
+    global clock_bounds
+
     text = time_12h()
     if not text:
+        clock_bounds = (WIDTH - 72, HEIGHT - 22, 72, 22)
         return
 
     if clock_vector_enabled:
@@ -583,6 +594,7 @@ def draw_time():
         _, _, text_w, text_h = vector.measure_text(text)
         x = WIDTH - int(text_w) - 4
         y = HEIGHT - int(text_h) - 3
+        clock_bounds = (x - 4, y - 4, int(text_w) + 8, int(text_h) + 8)
 
         display.set_pen(TIME_SHADOW)
         vector.text(text, x + 1, y + 1)
@@ -593,6 +605,7 @@ def draw_time():
         text_w = display.measure_text(text, TIME_SCALE, TIME_SPACING)
         x = WIDTH - text_w - 4
         y = HEIGHT - 12
+        clock_bounds = (x - 4, y - 4, text_w + 8, 16)
 
         display.set_pen(TIME_SHADOW)
         display.text(text, x + 1, y + 1, WIDTH, scale=TIME_SCALE, spacing=TIME_SPACING)
@@ -616,8 +629,13 @@ def update_leds(population):
         presto.set_led_hsv(i, (base_hue + i * 0.035) % 1.0, 0.95, level)
 
 
+def in_clock_bounds(x, y):
+    bx, by, bw, bh = clock_bounds
+    return bx <= x < bx + bw and by <= y < by + bh
+
+
 def handle_touch():
-    global palette_index, density_index, paused, last_touch_ms
+    global palette_index, density_index, paused, screen_off, last_touch_ms
 
     touch = presto.touch_a
     now = time.ticks_ms()
@@ -629,6 +647,16 @@ def handle_touch():
     last_touch_ms = now
     x = touch.x
     y = touch.y
+
+    if screen_off:
+        screen_off = False
+        presto.set_backlight(1.0)
+        return
+
+    if in_clock_bounds(x, y):
+        screen_off = True
+        presto.set_backlight(0.0)
+        return
 
     if y < HEIGHT // 4:
         paused = not paused
@@ -676,7 +704,11 @@ while True:
     handle_touch()
 
     if frame % 6 == 0:
-        update_leds(previous_population)
+        if screen_off:
+            for i in range(7):
+                presto.set_led_rgb(i, 0, 0, 0)
+        else:
+            update_leds(previous_population)
     if frame % 900 == 0:
         sync_ntp(False)
     if frame % 180 == 0:

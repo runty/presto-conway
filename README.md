@@ -111,6 +111,8 @@ This writes a one-time marker to the device. The app consumes that marker on the
 - Left/right tap: rotate color-family mapping
 - Top tap: pause or resume
 - Bottom tap: cycle density and reseed
+- Clock tap: turn the screen off
+- Any tap while off: turn the screen back on
 
 ## Color Model
 
