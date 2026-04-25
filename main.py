@@ -52,6 +52,7 @@ NTP_SYNC_INTERVAL_MS = const(6 * 60 * 60 * 1000)
 
 
 presto = Presto(ambient_light=False)
+presto.set_backlight(1.0)
 display = presto.display
 WIDTH, HEIGHT = display.get_bounds()
 vector = PicoVector(display)
