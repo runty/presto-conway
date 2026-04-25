@@ -49,18 +49,18 @@ Find the Presto serial device:
 ls /dev/cu.*
 ```
 
-This project currently assumes:
+If there is exactly one `/dev/cu.usbmodem*` device, the helper scripts will use it automatically. If there are multiple serial devices, set `PRESTO_PORT`:
 
 ```sh
-/dev/cu.usbmodem83101
+export PRESTO_PORT=/dev/cu.usbmodem83101
 ```
+
+The manual `mpremote` commands below assume `PRESTO_PORT` is set.
 
 Deploy the app and font:
 
 ```sh
-mpremote connect /dev/cu.usbmodem83101 cp main.py :main.py
-mpremote connect /dev/cu.usbmodem83101 cp Roboto-Medium.af :Roboto-Medium.af
-mpremote connect /dev/cu.usbmodem83101 reset
+python3 deploy.py
 ```
 
 ## Wi-Fi and NTP
@@ -83,8 +83,8 @@ UTC_OFFSET_SECONDS = -7 * 60 * 60
 Upload credentials:
 
 ```sh
-mpremote connect /dev/cu.usbmodem83101 cp secrets.py :secrets.py
-mpremote connect /dev/cu.usbmodem83101 reset
+mpremote connect $PRESTO_PORT cp secrets.py :secrets.py
+mpremote connect $PRESTO_PORT reset
 ```
 
 On boot, the app:
@@ -102,7 +102,7 @@ Presto does not keep accurate time across power loss by itself. If you want to s
 
 ```sh
 python3 sync_rtc.py
-mpremote connect /dev/cu.usbmodem83101 reset
+mpremote connect $PRESTO_PORT reset
 ```
 
 This writes a one-time marker to the device. The app consumes that marker on the next start and then removes it. That prevents stale time from being displayed later when the Presto is unplugged and moved somewhere without Wi-Fi.
@@ -164,7 +164,7 @@ If the clock does not appear:
 - Run a scan from the device:
 
 ```sh
-mpremote connect /dev/cu.usbmodem83101 exec "import rp2, network; rp2.country('CA'); w=network.WLAN(network.STA_IF); w.active(True); print(w.scan())"
+mpremote connect $PRESTO_PORT exec "import rp2, network; rp2.country('CA'); w=network.WLAN(network.STA_IF); w.active(True); print(w.scan())"
 ```
 
 If the app does not start:
@@ -174,7 +174,7 @@ If the app does not start:
 - Run the app without installing it:
 
 ```sh
-mpremote connect /dev/cu.usbmodem83101 run main.py
+mpremote connect $PRESTO_PORT run main.py
 ```
 
 If colors look too uniform:
