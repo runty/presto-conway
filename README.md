@@ -4,6 +4,8 @@ Conway's Game of Life for the Pimoroni Presto, tuned for dense motion, fading tr
 
 The app runs directly on Presto's MicroPython firmware. It is designed to be visually rich first: colonies retain distinct colors, dying cells fade instead of disappearing immediately, and the rear LEDs pulse from the current simulation density.
 
+![Representative Presto Conway screenshot](assets/screenshot.png)
+
 ## Features
 
 - 120 x 120 Conway grid rendered onto Presto's 240 x 240 PicoGraphics surface
